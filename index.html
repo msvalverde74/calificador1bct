@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Notas - Matemáticas I</title>
+
+    <style>
+        /* --- NO ES NECESARIO CAMBIAR NADA EN LOS ESTILOS (CSS) --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #eef2f7;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        .app-header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .app-header h1 {
+            margin: 0;
+            font-size: 1.6em;
+            line-height: 1.2;
+        }
+        .menu-bar {
+            background-color: #34495e;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 5px rgba(0, 0, 0, 0.15);
+            position: sticky;
+            top: 60px;
+            z-index: 50;
+        }
+        .menu-toggle {
+            font-size: 28px;
+            cursor: pointer;
+            padding: 5px 10px;
+            background: none;
+            border: none;
+            color: white;
+            line-height: 1;
+            display: block;
+        }
+        .menu-bar h2 {
+            margin: 0;
+            font-size: 1.3em;
+            color: white;
+            flex-grow: 1;
+            text-align: center;
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s;
+        }
+        .overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        .sidebar {
+            height: 100%;
+            width: 250px;
+            position: fixed;
+            z-index: 200;
+            top: 0;
+            left: 0;
+            background-color: #34495e;
+            overflow-x: hidden;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            padding-top: 110px;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+        }
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        .sidebar a {
+            padding: 15px 20px 15px 30px;
+            text-decoration: none;
+            font-size: 1.2em;
+            color: #ecf0f1;
+            display: block;
+            transition: 0.2s;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .sidebar a:hover {
+            color: #ffffff;
+            background-color: #4e6a81;
+        }
+        .sidebar a.active {
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+        .main-content-wrapper {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            max-width: 1200px;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+            width: 100%;
+        }
+        .view-section {
+            display: none;
+            width: 100%;
+        }
+        .view-section.active {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        .input-section {
+            flex: 2;
+            min-width: 300px;
+        }
+        .results-section {
+            flex: 1;
+            min-width: 280px;
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            align-self: flex-start;
+        }
+        #calculator-view h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 2.2em;
+            line-height: 1.2;
+        }
+        h2 {
+            color: #3498db;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 8px;
+            margin-top: 30px;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        h3 {
+            color: #555;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        p {
+            line-height: 1.6;
+        }
+        .trimestre-group {
+            background-color: #fdfdfd;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        .activity-input {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 8px 0;
+            border-bottom: 1px dashed #eee;
+        }
+        .activity-input:last-child {
+            border-bottom: none;
+        }
+        .activity-input label {
+            flex: 1;
+            font-weight: 600;
+            margin-right: 15px;
+            color: #444;
+        }
+        .activity-input input[type="number"] {
+            width: 80px;
+            padding: 10px;
+            border: 1px solid #c0d9eb;
+            border-radius: 6px;
+            font-size: 1.1em;
+            text-align: center;
+            transition: border-color 0.3s ease;
+        }
+        .activity-input input[type="number"]:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        .activity-input input[type="number"]:disabled {
+            background-color: #e9ecef;
+            cursor: not-allowed;
+        }
+        #finalGrade {
+            font-size: 2em;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+            display: block;
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            transition: background-color 0.3s ease;
+        }
+        #finalGrade.approved {
+            background-color: #28a745;
+        }
+        #finalGrade.failed {
+            background-color: #dc3545;
+        }
+        #finalGrade.nc {
+            background-color: #6c757d;
+        }
+        #criteriaGrades {
+            list-style: none;
+            padding: 0;
+            margin-top: 20px;
+        }
+        .criteria-group {
+            margin-bottom: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 10px;
+            background-color: #fdfdfd;
+        }
+        .criteria-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .criteria-item {
+            background-color: #ffffff;
+            border: 1px solid #dcdcdc;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            white-space: nowrap;
+        }
+        .nc-legend {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 15px;
+            text-align: right;
+            padding-right: 5px;
+        }
+        .reset-button {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .reset-button:hover {
+            background-color: #c0392b;
+        }
+        .info-section {
+            padding: 20px;
+            background-color: #fdfdfd;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-top: 0;
+            max-width: 800px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .info-section h2 {
+            color: #3498db;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .info-section h3 {
+             color: #2c3e50;
+             margin-top: 40px;
+             margin-bottom: 15px;
+             font-size: 1.1em;
+             font-weight: bold;
+             border-bottom: none;
+             padding-bottom: 5px;
+             line-height: 1.5;
+        }
+        .info-section ul {
+            list-style-type: none;
+            margin-left: 0;
+            padding: 0;
+        }
+        .info-section li {
+            margin-bottom: 10px;
+            line-height: 1.5;
+            padding-left: 15px;
+            position: relative;
+        }
+        .info-section li::before {
+            content: '»';
+            position: absolute;
+            left: 0;
+            color: #3498db;
+            font-weight: bold;
+        }
+        .info-section ul.no-bullets li {
+            margin-bottom: 10px;
+            padding-left: 10px;
+            border-left: 3px solid #bdc3c7;
+        }
+        .info-section ul.no-bullets li::before {
+            content: '';
+        }
+        .competencies {
+            font-size: 0.9em;
+            color: #555;
+            background-color: #f4f4f9;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border-left: 4px solid #3498db;
+            margin-top: -10px;
+            margin-bottom: 20px;
+            font-family: monospace;
+        }
+        .tooltip {
+            position: absolute;
+            background-color: #34495e;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease-in-out;
+            pointer-events: none;
+            max-width: 350px;
+            white-space: normal;
+            word-wrap: break-word;
+            line-height: 1.4;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            left: 100%;
+            margin-left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .info-section li.has-tooltip {
+            cursor: help;
+            position: relative;
+        }
+        .info-section li.has-tooltip:hover .tooltip {
+            opacity: 1;
+            visibility: visible;
+        }
+        @media (max-width: 768px) {
+            .app-header {
+                padding: 10px 15px;
+            }
+            .app-header h1 {
+                font-size: 1.4em;
+            }
+            .menu-bar {
+                padding: 8px 15px;
+                top: 52px;
+            }
+            .menu-bar h2 {
+                font-size: 1.1em;
+            }
+            .menu-toggle {
+                font-size: 24px;
+            }
+            .sidebar {
+                width: 70vw;
+                padding-top: 90px;
+            }
+            .sidebar a {
+                font-size: 1.1em;
+            }
+            .main-content-wrapper {
+                padding: 10px;
+            }
+            .container {
+                flex-direction: column;
+                padding: 15px;
+            }
+            .input-section, .results-section {
+                min-width: unset;
+                width: 100%;
+            }
+            #calculator-view h1 {
+                font-size: 1.8em;
+            }
+            h2 {
+                font-size: 1.3em;
+            }
+            .criteria-item {
+                width: auto;
+                max-width: 100%;
+            }
+            .info-section {
+                padding: 15px;
+            }
+            .tooltip {
+                left: 0;
+                top: auto;
+                bottom: 100%;
+                margin-bottom: 10px;
+                transform: translateX(0);
+                width: 90%;
+                max-width: unset;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-header">
+    <h1>Calculadora de Notas - Matemáticas I</h1>
+</div>
+
+<div class="menu-bar">
+    <span class="menu-toggle" onclick="openNav()">&#9776;</span> <h2 id="currentViewTitle">Calculadora</h2> </div>
+
+<div id="menuOverlay" class="overlay" onclick="closeNav()"></div>
+
+<div id="mySidebar" class="sidebar">
+    <a href="#" id="nav-calculator" class="active" onclick="showView('calculator-view', this, 'Calculadora');">1. Calculadora</a>
+    <a href="#" id="nav-criteria" onclick="showView('criteria-view', this, 'Criterios de Evaluación');">2. Criterios de Evaluación</a>
+    <a href="#" id="nav-activities" onclick="showView('activities-view', this, 'Actividades Evaluables');">3. Actividades Evaluables</a>
+    <a href="#" id="nav-about" onclick="showView('about-view', this, 'Acerca de');">4. Acerca de</a>
+</div>
+
+<div id="mainContentWrapper" class="main-content-wrapper">
+    <div id="calculator-view" class="view-section active">
+        <div class="container">
+            <div class="input-section">
+                <h1>Calculadora de calificaciones</h1>
+                <p>Introduce las notas de cada actividad evaluable (de 0 a 10):</p>
+
+                <div class="trimestre-group">
+                    <h2>PRIMER TRIMESTRE</h2>
+                    <div class="activity-input">
+                        <label for="note_PE1">Nota PE1:</label>
+                        <input type="number" id="note_PE1" min="0" max="10" step="0.1" value="" oninput="validateOrder()">
+                    </div>
+                    <div class="activity-input">
+                        <label for="note_PE2">Nota PE2:</label>
+                        <input type="number" id="note_PE2" min="0" max="10" step="0.1" value="" oninput="validateOrder()" disabled>
+                    </div>
+                    <div class="activity-input">
+                        <label for="note_SA1">Nota SA1:</label>
+                        <input type="number" id="note_SA1" min="0" max="10" step="0.1" value="" oninput="validateOrder()" disabled>
+                    </div>
+                </div>
+
+                <div class="trimestre-group">
+                    <h2>SEGUNDO TRIMESTRE</h2>
+                    <div class="activity-input">
+                        <label for="note_PE3">Nota PE3:</label>
+                        <input type="number" id="note_PE3" min="0" max="10" step="0.1" value="" oninput="validateOrder()" disabled>
+                    </div>
+                    <div class="activity-input">
+                        <label for="note_PE4">Nota PE4:</label>
+                        <input type="number" id="note_PE4" min="0" max="10" step="0.1" value="" oninput="validateOrder()" disabled>
+                    </div>
+                    <div class="activity-input">
+                        <label for="note_SA2">Nota SA2:</label>
+                        <input type="number" id="note_SA2" min="0" max="10" step="0.1" value="" oninput="validateOrder()" disabled>
+                    </div>
+                </div>
+
+                <div class="trimestre-group">
+                    <h2>TERCER TRIMESTRE</h2>
+                    <div class="activity-input">
+                        <label for="note_PE5">Nota PE5:</label>
+                        <input type="number" id="note_PE5" min="0" max="10" step="0.1" value="" oninput="validateOrder()" disabled>
+                    </div>
+                    <div class="activity-input">
+                        <label for="note_PE6">Nota PE6:</label>
+                        <input type="number" id="note_PE6" min="0" max="10" step="0.1" value="" oninput="validateOrder()" disabled>
+                    </div>
+                    <div class="activity-input">
+                        <label for="note_SA3">Nota SA3:</label>
+                        <input type="number" id="note_SA3" min="0" max="10" step="0.1" value="" oninput="validateOrder()" disabled>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <div id="results">
+                    <h2>Resultados:</h2>
+                    <p>Calificación Final: <span id="finalGrade" class="nc">NC</span></p>
+                    <h3>Criterios:</h3>
+                    <div id="criteriaGrades"></div>
+                    <p class="nc-legend">NC: No calificado</p>
+                    <button class="reset-button" onclick="resetGrades()">Borrar Notas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="criteria-view" class="view-section">
+        <div class="info-section">
+            <h2>Criterios de Evaluación de Matemáticas I - 1º Bachillerato</h2>
+
+            <h3>1. Modelizar y resolver problemas de la vida cotidiana y de la ciencia y la tecnología aplicando diferentes estrategias y formas de razonamiento para obtener posibles soluciones.</h3>
+            <p class="competencies">STEM1, STEM2, STEM3, CD2, CD5, CPSAA4, CPSAA5, CE3.</p>
+            <ul class="no-bullets">
+                <li><strong>1.1.</strong> Manejar algunas estrategias y herramientas, incluidas las digitales, en la modelización y resolución de problemas de la vida cotidiana y de la ciencia y la tecnología, evaluando su eficiencia en cada caso.</li>
+                <li><strong>1.2.</strong> Obtener todas las posibles soluciones matemáticas de problemas de la vida cotidiana y de la ciencia y la tecnología, utilizando la estrategia de resolución más apropiada y describiendo el procedimiento utilizado.</li>
+            </ul>
+
+            <h3>2. Verificar la validez de las posibles soluciones de un problema empleando el razonamiento y la argumentación para contrastar su idoneidad.</h3>
+            <p class="competencies">STEM1, STEM2, CD3, CPSAA4, CC3, CE3.</p>
+            <ul class="no-bullets">
+                <li><strong>2.1.</strong> Comprobar la validez matemática de las posibles soluciones de un problema e interpretarlas, utilizando el razonamiento y la argumentación.</li>
+                <li><strong>2.2.</strong> Seleccionar la solución más adecuada de un problema en función del contexto -de sostenibilidad, de consumo responsable, de equidad, etc-, usando el razonamiento y la argumentación.</li>
+            </ul>
+
+            <h3>3. Formular o investigar conjeturas o problemas, utilizando el razonamiento y la argumentación, con apoyo de herramientas tecnológicas, para generar nuevo conocimiento matemático.</h3>
+            <p class="competencies">CCL1, STEM1, STEM2, CD1, CD2, CD3, CD5, CE3.</p>
+            <ul class="no-bullets">
+                <li><strong>3.1.</strong> Adquirir nuevo conocimiento matemático a partir de la formulación de conjeturas y de la formulación y reformulación de problemas de forma guiada.</li>
+                <li><strong>3.2.</strong> Emplear herramientas tecnológicas adecuadas en la formulación o investigación de conjeturas o problemas.</li>
+            </ul>
+
+            <h3>4. Utilizar el pensamiento computacional de forma eficaz, modificando, creando y generalizando algoritmos que resuelvan problemas mediante el uso de las matemáticas, para modelizar y resolver situaciones de la vida cotidiana y del ámbito de la ciencia y la tecnología.</h3>
+            <p class="competencies">STEM1, STEM2, STEM3, CD2, CD3, CD5, CE3.</p>
+            <ul class="no-bullets">
+                <li><strong>4.1.</strong> Interpretar y modelizar y resolver situaciones problematizadas de la vida cotidiana y de la ciencia y la tecnología, utilizando el pensamiento computacional, modificando, creando y generalizando algoritmos, y en su caso, implementándolos en un sistema informático.</li>
+            </ul>
+
+            <h3>5. Establecer, investigar y utilizar conexiones entre las diferentes ideas matemáticas, estableciendo vínculos entre conceptos, procedimientos, argumentos y modelos para dar significado y estructurar el aprendizaje matemático.</h3>
+            <p class="competencies">STEM1, STEM3, CD2, CD3, CCEC1.</p>
+            <ul class="no-bullets">
+                <li><strong>5.1.</strong> Manifestar una visión matemática integrada, investigando y conectando las diferentes ideas matemáticas.</li>
+                <li><strong>5.2.</strong> Resolver problemas en contextos matemáticos, estableciendo y aplicando conexiones entre las diferentes ideas matemáticas y usando enfoques diferentes.</li>
+            </ul>
+
+            <h3>6. Descubrir los vínculos de las matemáticas con otras áreas de conocimiento y profundizar en sus conexiones, interrelacionando conceptos y procedimientos, para modelizar, resolver problemas y desarrollar la capacidad crítica, creativa e innovadora en situaciones diversas.</h3>
+            <p class="competencies">STEM1, STEM2, CD2, CPSAA5, CC4, CE2, CE3, CCEC1.</p>
+            <ul class="no-bullets">
+                <li><strong>6.1.</strong> Resolver problemas en situaciones diversas utilizando procesos matemáticos, estableciendo y aplicando conexiones entre el mundo real, otras áreas de conocimiento y las matemáticas.</li>
+                <li><strong>6.2.</strong> Analizar la aportación de las matemáticas al progreso de la humanidad, reflexionando sobre su contribución en la propuesta de soluciones a situaciones complejas: consumo responsable, medio ambiente, sostenibilidad, etc., y a los retos científicos y tecnológicos que se plantean en la sociedad.</li>
+            </ul>
+
+            <h3>7. Representar conceptos, procedimientos e información matemáticos, seleccionando diferentes tecnologías, para visualizar ideas y estructurar razonamientos.</h3>
+            <p class="competencies">STEM3, CD1, CD2, CD5, CE3, CCEC4.1, CCED4.2.</p>
+            <ul class="no-bullets">
+                <li><strong>7.1.</strong> Representar ideas matemáticas, estructurando diferentes razonamientos matemáticos y seleccionando las tecnologías más adecuadas.</li>
+                <li><strong>7.2.</strong> Seleccionar y utilizar diversas formas de representación, valorando su utilidad para compartir información.</li>
+            </ul>
+
+            <h3>8. Comunicar las ideas matemáticas, de forma individual y colectiva, empleando el soporte, la terminología y el rigor apropiados, para organizar y consolidar el pensamiento matemático.</h3>
+            <p class="competencies">CCL1, CCL3, CP1, STEM2, STEM4, CD2, CD3, CCEC3.2.</p>
+            <ul class="no-bullets">
+                <li><strong>8.1.</strong> Mostrar organización al comunicar las ideas matemáticas, empleando el soporte, la terminología y el rigor apropiados.</li>
+                <li><strong>8.2.</strong> Reconocer y emplear el lenguaje matemático en diferentes contextos, comunicando la información con precisión y rigor.</li>
+            </ul>
+
+            <h3>9. Utilizar destrezas personales y sociales, identificando y gestionando las propias emociones y respetando las de los demás y organizando activamente el trabajo en equipos heterogéneos, aprendiendo del error como parte del proceso de aprendizaje y afrontando situaciones de incertidumbre, para perseverar en la consecución de objetivos en el aprendizaje de las matemáticas.</h3>
+            <p class="competencies">CP3, STEM5, CPSAA1.1, CPSAA1.2, CPSAA3.1, CPSA3.2, CC2, CC3, CE2.</p>
+            <ul class="no-bullets">
+                <li><strong>9.1.</strong> Afrontar las situaciones de incertidumbre, identificando y gestionando emociones y aceptando y aprendiendo del error como parte del proceso de aprendizaje de las matemáticas.</li>
+                <li><strong>9.2.</strong> Mostrar una actitud positiva y perseverante, aceptando y aprendiendo de la crítica razonada al hacer frente a las diferentes situaciones de aprendizaje de las matemáticas.</li>
+                <li><strong>9.3.</strong> Participar en tareas matemáticas de forma activa en equipos heterogéneos, respetando las emociones y experiencias de las y los demás y escuchando su razonamiento, identificando las habilidades sociales más propicias y fomentando el bienestar grupal y las relaciones saludables.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="activities-view" class="view-section">
+        <div class="info-section">
+            <h2>Actividades Evaluables</h2>
+
+            <div class="trimestre-group">
+                <h2>PRIMER TRIMESTRE</h2>
+                <ul>
+                    <li class="has-tooltip" data-activity-code="PE1">PE1: Temas 1 y 2<div class="tooltip"></div></li>
+                    <li class="has-tooltip" data-activity-code="PE2">PE2: Temas 1, 2, 3 y 4<div class="tooltip"></div></li>
+                    <li class="has-tooltip" data-activity-code="SA1">SA1: Entrevista a un/una matemático/a (trabajo grupal)<div class="tooltip"></div></li>
+                </ul>
+            </div>
+            <div class="trimestre-group">
+                <h2>SEGUNDO TRIMESTRE</h2>
+                <ul>
+                    <li class="has-tooltip" data-activity-code="PE3">PE3: Temas 5 y 6<div class="tooltip"></div></li>
+                    <li class="has-tooltip" data-activity-code="PE4">PE4: Temas 5, 6, 7 y 8<div class="tooltip"></div></li>
+                    <li class="has-tooltip" data-activity-code="SA2">SA2: La geometría en el arte andalusí<div class="tooltip"></div></li>
+                </ul>
+            </div>
+            <div class="trimestre-group">
+                <h2>TERCER TRIMESTRE</h2>
+                <ul>
+                    <li class="has-tooltip" data-activity-code="PE5">PE5: Temas 9 y 10<div class="tooltip"></div></li>
+                    <li class="has-tooltip" data-activity-code="PE6">PE6: Temas 9, 10, 11 y 12<div class="tooltip"></div></li>
+                    <li class="has-tooltip" data-activity-code="SA3">SA3: La ansiedad matemática<div class="tooltip"></div></li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="about-view" class="view-section">
+        <div class="info-section">
+            <h2>Acerca de esta Aplicación</h2>
+            <p><strong>Aviso Importante:</strong><br>
+                <em>Esta herramienta es meramente informativa y carece de validez oficial. El único documento válido es la Programación del Departamento de Matemáticas del I.E.S. Alborán-Manuel Cáliz.</em>
+            </p>
+            <p>
+                La aplicación ha sido desarrollada por Manuel Sánchez Valverde usando Google Gemini. Todos los derechos de la aplicación están reservados a Manuel Sánchez Valverde y está prohibido compartir, modificar o publicar esta aplicación sin su permiso expreso.
+            </p>
+            <p><strong>Versión actual:</strong> 1.0</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const CRITERIA = [
+        '1.1', '1.2', '2.1', '2.2', '3.1', '3.2', '4.1', '5.1', '5.2',
+        '6.1', '6.2', '7.1', '7.2', '8.1', '8.2', '9.1', '9.2', '9.3'
+    ];
+
+    const ACTIVITIES = [
+        'PE1', 'PE2', 'SA1', 'PE3', 'PE4', 'SA2', 'PE5', 'PE6', 'SA3'
+    ];
+
+    const ACTIVITY_CRITERIA_MAP = {
+        'PE1':  [1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0],
+        'PE2':  [1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0],
+        'SA1':  [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1],
+        'PE3':  [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+        'PE4':  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        'SA2':  [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+        'PE5':  [0, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0],
+        'PE6':  [1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        'SA3':  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1]
+    };
+
+    // ####################################################################
+    // ############ A PARTIR DE AQUÍ, NO HAY QUE CAMBIAR NADA #############
+    // ####################################################################
+
+    function openNav() {
+        document.getElementById("mySidebar").classList.add('open');
+        document.getElementById("menuOverlay").classList.add('visible');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeNav() {
+        document.getElementById("mySidebar").classList.remove('open');
+        document.getElementById("menuOverlay").classList.remove('visible');
+        setTimeout(() => { document.body.style.overflow = ''; }, 300);
+    }
+
+    function showView(viewId, clickedLink, title) {
+        document.querySelectorAll('.view-section').forEach(view => view.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+        document.querySelectorAll('.sidebar a').forEach(link => link.classList.remove('active'));
+        if (clickedLink) {
+            clickedLink.classList.add('active');
+        }
+        document.getElementById('currentViewTitle').textContent = title;
+        if (viewId === 'calculator-view') validateOrder();
+        if (viewId === 'activities-view') setupTooltips();
+        closeNav();
+    }
+
+    function saveGrades() {
+        const gradesToSave = {};
+        ACTIVITIES.forEach(activity => {
+            const inputElement = document.getElementById(`note_${activity}`);
+            gradesToSave[activity] = inputElement.value;
+        });
+        localStorage.setItem('savedGrades_bachilleratoMatI', JSON.stringify(gradesToSave));
+    }
+
+    function loadGrades() {
+        const savedGrades = JSON.parse(localStorage.getItem('savedGrades_bachilleratoMatI'));
+        if (savedGrades) {
+            ACTIVITIES.forEach(activity => {
+                const inputElement = document.getElementById(`note_${activity}`);
+                if (savedGrades[activity] !== undefined) {
+                    inputElement.value = savedGrades[activity];
+                }
+            });
+        }
+    }
+
+    function resetGrades() {
+        const modalHtml = `
+            <div id="confirmModal" style="position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;">
+                <div style="background-color: #fff; padding: 25px; border-radius: 8px; text-align: center; max-width: 300px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+                    <p style="margin-bottom: 20px; font-size: 1.1em;">¿Estás seguro de que quieres borrar todas las notas introducidas?</p>
+                    <button id="confirmYes" style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-right: 10px;">Sí, borrar</button>
+                    <button id="confirmNo" style="background-color: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Cancelar</button>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+        document.getElementById('confirmYes').onclick = () => {
+            localStorage.removeItem('savedGrades_bachilleratoMatI');
+            location.reload();
+        };
+
+        document.getElementById('confirmNo').onclick = () => {
+            document.getElementById('confirmModal').remove();
+        };
+    }
+
+    function validateOrder() {
+        let foundEmpty = false;
+        for (let i = 0; i < ACTIVITIES.length; i++) {
+            const activity = ACTIVITIES[i];
+            const inputElement = document.getElementById(`note_${activity}`);
+            if (!inputElement) continue;
+            if (inputElement.value === '' || isNaN(parseFloat(inputElement.value))) {
+                foundEmpty = true;
+                if (inputElement.value !== '') inputElement.value = '';
+            }
+            if (foundEmpty) {
+                for (let j = i + 1; j < ACTIVITIES.length; j++) {
+                    const nextEl = document.getElementById(`note_${ACTIVITIES[j]}`);
+                    if(nextEl) {
+                       nextEl.disabled = true;
+                       nextEl.value = '';
+                    }
+                }
+                break;
+            } else {
+                if (i + 1 < ACTIVITIES.length) {
+                   const nextEl = document.getElementById(`note_${ACTIVITIES[i + 1]}`);
+                   if(nextEl) nextEl.disabled = false;
+                }
+            }
+        }
+        calculateGrade();
+        saveGrades();
+    }
+
+    function calculateGrade() {
+        const activityGrades = {};
+        let highestIntroducedActivityIndex = -1;
+        ACTIVITIES.forEach((activity, index) => {
+            const inputElement = document.getElementById(`note_${activity}`);
+            if (!inputElement) return;
+            const grade = parseFloat(inputElement.value);
+            if (!isNaN(grade) && inputElement.value !== '') {
+                activityGrades[activity] = (grade < 0 || grade > 10) ? NaN : grade;
+                if (!isNaN(activityGrades[activity])) highestIntroducedActivityIndex = index;
+            } else {
+                activityGrades[activity] = NaN;
+            }
+        });
+
+        const criteriaGrades = {};
+        const criteriaContainerElement = document.getElementById('criteriaGrades');
+        criteriaContainerElement.innerHTML = '';
+        const groupedCriteria = {};
+        CRITERIA.forEach(criterion => {
+            const groupNum = criterion.split('.')[0];
+            if (!groupedCriteria[groupNum]) groupedCriteria[groupNum] = [];
+            groupedCriteria[groupNum].push(criterion);
+        });
+
+        for (const groupNum in groupedCriteria) {
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'criteria-group';
+            const criteriaRowDiv = document.createElement('div');
+            criteriaRowDiv.className = 'criteria-row';
+            groupedCriteria[groupNum].forEach(criterion => {
+                const criterionIndex = CRITERIA.indexOf(criterion);
+                let sumGrades = 0;
+                let contributingActivitiesCount = 0;
+                ACTIVITIES.forEach((activity, activityIndex) => {
+                    if (activityIndex <= highestIntroducedActivityIndex && ACTIVITY_CRITERIA_MAP[activity][criterionIndex] === 1 && !isNaN(activityGrades[activity])) {
+                        sumGrades += activityGrades[activity];
+                        contributingActivitiesCount++;
+                    }
+                });
+                const criterionAverage = (contributingActivitiesCount > 0) ? sumGrades / contributingActivitiesCount : 'NC';
+                criteriaGrades[criterion] = criterionAverage;
+                const criterionItem = document.createElement('div');
+                criterionItem.className = 'criteria-item';
+                criterionItem.textContent = `${criterion}: ${typeof criterionAverage === 'number' ? criterionAverage.toFixed(2) : criterionAverage}`;
+                criteriaRowDiv.appendChild(criterionItem);
+            });
+            groupDiv.appendChild(criteriaRowDiv);
+            criteriaContainerElement.appendChild(groupDiv);
+        }
+
+        let totalCriteriaSum = 0;
+        let validCriteriaCount = 0;
+        for (const criterion in criteriaGrades) {
+            if (typeof criteriaGrades[criterion] === 'number') {
+                totalCriteriaSum += criteriaGrades[criterion];
+                validCriteriaCount++;
+            }
+        }
+
+        let finalGradeDisplay = document.getElementById('finalGrade');
+        finalGradeDisplay.classList.remove('approved', 'failed', 'nc');
+        if (validCriteriaCount > 0) {
+            const finalGradeValue = totalCriteriaSum / validCriteriaCount;
+            finalGradeDisplay.textContent = finalGradeValue.toFixed(2);
+            finalGradeDisplay.classList.add(finalGradeValue >= 5 ? 'approved' : 'failed');
+        } else {
+            finalGradeDisplay.textContent = 'NC';
+            finalGradeDisplay.classList.add('nc');
+        }
+    }
+
+    function setupTooltips() {
+        document.querySelectorAll('#activities-view .has-tooltip').forEach(item => {
+            const activityCode = item.dataset.activityCode;
+            const tooltipElement = item.querySelector('.tooltip');
+            if (activityCode && ACTIVITY_CRITERIA_MAP[activityCode] && tooltipElement) {
+                const relevantCriteria = CRITERIA.filter((criterion, index) => ACTIVITY_CRITERIA_MAP[activityCode][index] === 1);
+                tooltipElement.textContent = `Criterios: ${relevantCriteria.join(', ')}`;
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadGrades();
+        validateOrder();
+        showView('calculator-view', document.getElementById('nav-calculator'), 'Calculadora');
+    });
+</script>
+</body>
+</html>
